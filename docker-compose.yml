@@ -86,7 +86,7 @@ services:
         fi
         set -e
       '
-    restart: no
+    restart: "no"
     networks:
       - apnet
 
