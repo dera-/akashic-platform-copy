@@ -90,13 +90,13 @@ export const initializeSocket = (
             await server!.sendTickPack(tickPack);
         } catch (err) {}
     });
-    socket.on(ListenEvent.SendEvent, (event) => {
+    socket.on(ListenEvent.SendEvent, async (event) => {
         try {
             assertsOpen();
             if (!permission?.sendEvent) {
                 return;
             }
-            server!.sendEvent(event);
+            await server!.sendEvent(event);
         } catch (err) {}
     });
     socket.on(ListenEvent.SubscribeTick, () => {

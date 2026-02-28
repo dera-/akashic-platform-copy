@@ -3,3 +3,6 @@ node_modules
 
 # SSL Cert
 *.pem
+
+# 作業用ディレクトリとして使っていたものを勝手に追加
+dist

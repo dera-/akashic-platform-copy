@@ -24,10 +24,14 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV PUBLIC_PORT=3031
 ENV ADMIN_PORT=3033
-COPY --from=build --parents /app/schema/amflow/common/package.json /app/schema/amflow/common/dist /
-COPY --from=build --parents /app/schema/amflow/server/package.json /app/schema/amflow/server/dist /
-COPY --from=build --parents /app/akashic-storage/package.json /app/akashic-storage/dist /
-COPY --from=build --parents /app/package.json /app/node_modules /
+COPY --from=build /app/schema/amflow/common/package.json /app/schema/amflow/common/package.json
+COPY --from=build /app/schema/amflow/common/dist /app/schema/amflow/common/dist
+COPY --from=build /app/schema/amflow/server/package.json /app/schema/amflow/server/package.json
+COPY --from=build /app/schema/amflow/server/dist /app/schema/amflow/server/dist
+COPY --from=build /app/akashic-storage/package.json /app/akashic-storage/package.json
+COPY --from=build /app/akashic-storage/dist /app/akashic-storage/dist
+COPY --from=build /app/package.json /app/package.json
+COPY --from=build /app/node_modules /app/node_modules
 RUN chown -R node:node .
 EXPOSE ${PUBLIC_PORT}
 EXPOSE ${ADMIN_PORT}

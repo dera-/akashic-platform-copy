@@ -22,13 +22,12 @@ RUN npm run build -w @yasshi2525/persist-schema
 FROM node:${NODE_VERSION}-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-COPY --from=build --parents \
-  /app/schema/persist/package.json \
-  /app/schema/persist/prisma.config.ts \
-  /app/schema/persist/dist \
-  /app/schema/persist/prisma \
-  /
-COPY --from=build --parents /app/package.json /app/node_modules /
+COPY --from=build /app/schema/persist/package.json /app/schema/persist/package.json
+COPY --from=build /app/schema/persist/prisma.config.ts /app/schema/persist/prisma.config.ts
+COPY --from=build /app/schema/persist/dist /app/schema/persist/dist
+COPY --from=build /app/schema/persist/prisma /app/schema/persist/prisma
+COPY --from=build /app/package.json /app/package.json
+COPY --from=build /app/node_modules /app/node_modules
 COPY *.pem ./
 RUN chown -R node:node .
 USER node

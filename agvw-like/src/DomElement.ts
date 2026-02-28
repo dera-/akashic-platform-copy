@@ -181,6 +181,12 @@ export class GameContentElement {
             iframe.addEventListener("load", () => {
                 const win = iframe.contentWindow!;
                 const document = iframe.contentDocument!;
+                // @akashic-extension/coe の isSandbox() は window.gScriptContainer の存在を参照する。
+                // cli-serve と同様に iframe 実行時もこの値を立てて、配信者ロール判定を有効化する。
+                if (!("gScriptContainer" in win)) {
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                    (win as any).gScriptContainer = {};
+                }
                 document.body.style.padding = "0";
                 document.body.style.margin = "0";
                 document.body.addEventListener("contextmenu", (e) =>

@@ -66,7 +66,7 @@ const passivePermission: Permission = {
     readTick: true,
     writeTick: false,
     sendEvent: true,
-    subscribeEvent: false,
+    subscribeEvent: true,
     subscribeTick: true,
     maxEventPriority: 2,
 };

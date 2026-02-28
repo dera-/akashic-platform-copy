@@ -120,6 +120,7 @@ export class AkashicContainer {
                 playToken: param.playToken,
                 executionMode: ExecutionMode.Passive,
                 playlogServerUrl: `${param.playlogServerUrl}/socket.io`,
+                replayTargetTimeFunc: () => Date.now(),
             },
             contentUrl: `/api/content/${param.contentId}`,
             runInIframe: true,

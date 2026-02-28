@@ -23,8 +23,10 @@ FROM node:${NODE_VERSION}-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV MANAGER_PORT=3100
-COPY --from=build --parents /app/manager-server/package.json /app/manager-server/dist /
-COPY --from=build --parents /app/package.json /app/node_modules /
+COPY --from=build /app/manager-server/package.json /app/manager-server/package.json
+COPY --from=build /app/manager-server/dist /app/manager-server/dist
+COPY --from=build /app/package.json /app/package.json
+COPY --from=build /app/node_modules /app/node_modules
 RUN chown -R node:node .
 EXPOSE ${MANAGER_PORT}
 USER node

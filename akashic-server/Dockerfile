@@ -23,12 +23,18 @@ FROM node:${NODE_VERSION}-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3032
-COPY --from=build --parents /app/schema/persist/package.json /app/schema/persist/dist /
-COPY --from=build --parents /app/schema/amflow/common/package.json /app/schema/amflow/common/dist /
-COPY --from=build --parents /app/schema/amflow/client/package.json /app/schema/amflow/client/dist /
-COPY --from=build --parents /app/playlogClient-like/package.json /app/playlogClient-like/dist /
-COPY --from=build --parents /app/akashic-server/package.json /app/akashic-server/dist /
-COPY --from=build --parents /app/package.json /app/node_modules /
+COPY --from=build /app/schema/persist/package.json /app/schema/persist/package.json
+COPY --from=build /app/schema/persist/dist /app/schema/persist/dist
+COPY --from=build /app/schema/amflow/common/package.json /app/schema/amflow/common/package.json
+COPY --from=build /app/schema/amflow/common/dist /app/schema/amflow/common/dist
+COPY --from=build /app/schema/amflow/client/package.json /app/schema/amflow/client/package.json
+COPY --from=build /app/schema/amflow/client/dist /app/schema/amflow/client/dist
+COPY --from=build /app/playlogClient-like/package.json /app/playlogClient-like/package.json
+COPY --from=build /app/playlogClient-like/dist /app/playlogClient-like/dist
+COPY --from=build /app/akashic-server/package.json /app/akashic-server/package.json
+COPY --from=build /app/akashic-server/dist /app/akashic-server/dist
+COPY --from=build /app/package.json /app/package.json
+COPY --from=build /app/node_modules /app/node_modules
 COPY *.pem ./akashic-server
 RUN chown -R node:node .
 EXPOSE ${PORT}

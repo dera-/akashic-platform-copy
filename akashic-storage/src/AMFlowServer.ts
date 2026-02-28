@@ -21,11 +21,16 @@ interface AMFlowServerParameterObject {
 }
 
 export class AMFlowServer {
+    static MAX_PENDING_TICKS = 300;
+    static MAX_PENDING_EVENTS = 300;
+
     _playId: string;
     _store: ValkeyAMFlowStore;
     _clients: Set<Socket>;
     _tickSubscribers: Set<Socket>;
     _eventSubscribers: Set<Socket>;
+    _pendingTicks: Map<Socket, TickPack[]>;
+    _pendingEvents: Map<Socket, Event[]>;
     _broadcastTickBound: ListenSchema[typeof ListenEvent.SendTickPack];
     _broadcastEventBound: ListenSchema[typeof ListenEvent.SendEvent];
 
@@ -35,6 +40,8 @@ export class AMFlowServer {
         this._tickSubscribers = new Set();
         this._eventSubscribers = new Set();
         this._clients = new Set();
+        this._pendingTicks = new Map();
+        this._pendingEvents = new Map();
         this._broadcastTickBound = this._broadcastTick.bind(this);
         this._broadcastEventBound = this._broadcastEvent.bind(this);
         this._store.onTick(this._broadcastTickBound);
@@ -53,12 +60,16 @@ export class AMFlowServer {
 
     join(socket: Socket) {
         this._clients.add(socket);
+        this._pendingTicks.set(socket, []);
+        this._pendingEvents.set(socket, []);
     }
 
     leave(socket: Socket) {
         this.unsubscribeTick(socket);
         this.unsubscribeEvent(socket);
         this._clients.delete(socket);
+        this._pendingTicks.delete(socket);
+        this._pendingEvents.delete(socket);
     }
 
     async authenticate(token: string) {
@@ -69,12 +80,14 @@ export class AMFlowServer {
         await this._store.sendTickPack(tickPack);
     }
 
-    sendEvent(event: Event) {
+    async sendEvent(event: Event) {
+        await this._store.storeEvent(event);
         this._store.sendEvent(event);
     }
 
     subscribeTick(socket: Socket) {
         this._tickSubscribers.add(socket);
+        this._flushPendingTicks(socket);
     }
 
     unsubscribeTick(socket: Socket) {
@@ -83,6 +96,7 @@ export class AMFlowServer {
 
     subscribeEvent(socket: Socket) {
         this._eventSubscribers.add(socket);
+        this._flushPendingEvents(socket);
     }
 
     unsubscribeEvent(socket: Socket) {
@@ -124,6 +138,8 @@ export class AMFlowServer {
         this._store.offEvent(this._broadcastEventBound);
         this._tickSubscribers.clear();
         this._eventSubscribers.clear();
+        this._pendingTicks.clear();
+        this._pendingEvents.clear();
         await Promise.all(
             [...this._clients.values()].map(async (socket) =>
                 socket.disconnect(true),
@@ -133,14 +149,66 @@ export class AMFlowServer {
     }
 
     _broadcastTick(tickPack: TickPack) {
-        for (const client of this._tickSubscribers) {
-            client.emit(EmitEvent.TickPack, tickPack);
+        for (const client of this._clients) {
+            if (this._tickSubscribers.has(client)) {
+                client.emit(EmitEvent.TickPack, tickPack);
+            } else {
+                this._enqueuePendingTick(client, tickPack);
+            }
         }
     }
 
     _broadcastEvent(event: Event) {
-        for (const client of this._eventSubscribers) {
-            client.emit(EmitEvent.Event, event);
+        for (const client of this._clients) {
+            if (this._eventSubscribers.has(client)) {
+                client.emit(EmitEvent.Event, event);
+            } else {
+                this._enqueuePendingEvent(client, event);
+            }
+        }
+    }
+
+    _flushPendingTicks(socket: Socket) {
+        const pending = this._pendingTicks.get(socket);
+        if (!pending || pending.length === 0) {
+            return;
+        }
+        for (const tickPack of pending) {
+            socket.emit(EmitEvent.TickPack, tickPack);
+        }
+        this._pendingTicks.set(socket, []);
+    }
+
+    _flushPendingEvents(socket: Socket) {
+        const pending = this._pendingEvents.get(socket);
+        if (!pending || pending.length === 0) {
+            return;
+        }
+        for (const event of pending) {
+            socket.emit(EmitEvent.Event, event);
+        }
+        this._pendingEvents.set(socket, []);
+    }
+
+    _enqueuePendingTick(socket: Socket, tickPack: TickPack) {
+        const pending = this._pendingTicks.get(socket);
+        if (!pending) {
+            return;
+        }
+        pending.push(tickPack);
+        if (pending.length > AMFlowServer.MAX_PENDING_TICKS) {
+            pending.shift();
+        }
+    }
+
+    _enqueuePendingEvent(socket: Socket, event: Event) {
+        const pending = this._pendingEvents.get(socket);
+        if (!pending) {
+            return;
+        }
+        pending.push(event);
+        if (pending.length > AMFlowServer.MAX_PENDING_EVENTS) {
+            pending.shift();
         }
     }
 }

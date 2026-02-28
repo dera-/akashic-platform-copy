@@ -72,6 +72,26 @@ export class ValkeyAMFlowStore extends AMFlowStoreBase {
         }
     }
 
+    async storeEvent(event: Event) {
+        const tick = Math.max(this._latestTickFrame, 0);
+        this._latestTickFrame = Math.max(this._latestTickFrame, tick);
+        const events =
+            event[EventIndex.EventFlags] & EventFlagsMask.Transient
+                ? []
+                : this._genEventIds([event]);
+        if (events.length === 0) {
+            return;
+        }
+        await this._storeUnfilteredEvents(tick, events);
+        const filteredEvents = events.filter(
+            ({ event }) =>
+                !(event[EventIndex.EventFlags] & EventFlagsMask.Ignorable),
+        );
+        await this._storeFilteredEvents(tick, filteredEvents);
+        await this._storeEvents(events);
+        this._nextUnfilteredEventId += events.length;
+    }
+
     async getTickList(opts: GetTickListOptions): Promise<TickList | null> {
         const from = opts.begin;
         const to = Math.min(opts.end - 1, this._latestTickFrame);
@@ -184,7 +204,7 @@ export class ValkeyAMFlowStore extends AMFlowStoreBase {
                 {
                     start: {
                         value: opts.timestamp,
-                        isInclusive: false,
+                        isInclusive: true,
                     },
                     end: {
                         value: 0,
@@ -205,7 +225,7 @@ export class ValkeyAMFlowStore extends AMFlowStoreBase {
                 genKey(ValkeyZSetKey.StartPointByFrame, this.playId),
                 {
                     start: {
-                        value: opts.frame - 1,
+                        value: opts.frame,
                     },
                     end: {
                         value: 0,
